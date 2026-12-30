@@ -1,0 +1,64 @@
+groups:
+  - name: ogllmapi
+    rules:
+      # API 高错误率告警
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API 5xx 错误率超过 5%"
+          description: "过去 5 分钟 5xx 错误率为 {{ $value | humanizePercentage }}"
+
+      # API 高延迟告警
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+          > 10
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API P95 延迟超过 10 秒"
+          description: "过去 5 分钟 P95 延迟为 {{ $value | humanizeDuration }}"
+
+      # LLM 请求失败率
+      - alert: LLMHighFailureRate
+        expr: |
+          (
+            sum(rate(llm_requests_total{status="error"}[5m]))
+            /
+            sum(rate(llm_requests_total[5m]))
+          ) > 0.1
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM 请求失败率超过 10%"
+          description: "过去 5 分钟 LLM 请求失败率为 {{ $value | humanizePercentage }}"
+
+      # 服务不可用
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OGLLMAPI 服务不可用"
+          description: "服务 {{ $labels.instance }} 已停止响应"
+
+      # 高并发请求
+      - alert: HighConcurrency
+        expr: http_requests_in_progress > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "在途请求数超过 100"
+          description: "当前在途请求数: {{ $value }}"

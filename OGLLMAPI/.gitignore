@@ -1,0 +1,51 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+.venv/
+venv/
+node_modules/
+.DS_Store
+.pytest_cache/
+
+# 环境配置（含敏感信息）
+.env.production
+.env.local
+
+# 备份文件
+backups/
+
+# SSL 证书
+nginx/ssl/*.pem
+nginx/ssl/*.key
+
+# 支付密钥
+keys/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 构建产物
+web/dist/
+
+# 运行期本地视频缓存
+storage/videos/
+storage/example-assets/
+storage/playground-media/
+storage/logs/
+logs/
+*.log
+*.log.*
+
+# 会话/运行时产物
+.playwright-mcp/
+.claude/
+.agents/
+.tmp/
+.env
+image/
+outputs/
+my-invites-disabled-fixed.png

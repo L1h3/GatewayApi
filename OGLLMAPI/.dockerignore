@@ -1,0 +1,69 @@
+# Git / editor metadata
+.git
+.gitignore
+.dockerignore
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node caches and build outputs
+node_modules/
+web/node_modules/
+web/dist/
+web/.vite/
+scripts/ci/*.tgz
+!scripts/ci/npm-10.2.4.tgz
+dist/
+build/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+keys/
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+nginx/ssl/
+
+# Runtime data and generated files
+storage/
+logs/
+backups/
+outputs/
+.tmp/
+*.log
+*.tmp
+
+# Local automation artifacts
+.agents/
+.claude/
+.playwright-mcp/
+
+# Tests and non-runtime materials
+tests/
+monitoring/
+docs/*
+!docs/legal/
+!docs/legal/**
+软著材料/

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark" style="background:#07080a;color-scheme:dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OG AI Center - 企业级 AI API 聚合网关" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>OG AI Center</title>
+  <link rel="icon" type="image/svg+xml" href="/og-logo.svg?v=20260423-g" />
+  <link rel="shortcut icon" type="image/svg+xml" href="/og-logo.svg?v=20260423-g" />
+  <style>
+    /* ── Critical dark-mode bootstrap ──
+       Runs before any JS or external CSS loads.
+       Prevents ALL white flash by pre-setting every Element Plus
+       variable that defaults to a light color. */
+    :root, html.dark {
+      color-scheme: dark;
+      /* Page / surfaces */
+      --el-bg-color: #10131a;
+      --el-bg-color-overlay: #12151e;
+      --el-bg-color-page: #07080a;
+      --el-color-white: #10131a;
+      --el-fill-color: rgba(255,255,255,0.04);
+      --el-fill-color-light: rgba(255,255,255,0.03);
+      --el-fill-color-lighter: rgba(255,255,255,0.02);
+      --el-fill-color-blank: #10131a;
+      /* Borders */
+      --el-border-color: rgba(255,255,255,0.06);
+      --el-border-color-light: rgba(255,255,255,0.04);
+      --el-border-color-lighter: rgba(255,255,255,0.03);
+      --el-border-color-dark: rgba(255,255,255,0.1);
+      /* Text */
+      --el-text-color-primary: #e8eaed;
+      --el-text-color-regular: #8b9ab5;
+      --el-text-color-secondary: #64748b;
+      --el-text-color-placeholder: #4a5568;
+      /* Overlays */
+      --el-mask-color: rgba(0,0,0,0.6);
+      --el-box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      --el-box-shadow-light: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    html, body { background: #07080a !important; color: #e8eaed; margin: 0; }
+    #app { background: #07080a; min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

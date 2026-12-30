@@ -1,0 +1,222 @@
+services:
+  api:
+    image: ${OGLLMAPI_API_IMAGE:-ogllmapi-api:local}
+    build:
+      context: .
+    ports:
+      - "8100:8000"
+    env_file: .env
+    environment:
+      # 容器内连接用 docker 服务名
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/ogllmapi
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-3}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-2}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-10}
+      DB_POOL_RECYCLE_SECONDS: ${DB_POOL_RECYCLE_SECONDS:-900}
+      RUN_STARTUP_MIGRATIONS: ${RUN_STARTUP_MIGRATIONS:-true}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      ENABLE_SCHEDULER: "false"
+      PLATFORM_MEDIA_CACHE_ENABLED: ${PLATFORM_MEDIA_CACHE_ENABLED:-false}
+      MEDIA_TASK_TOTAL_TIMEOUT_MINUTES: ${MEDIA_TASK_TOTAL_TIMEOUT_MINUTES:-10}
+      MEDIA_POLL_TASK_TIMEOUT_SECONDS: ${MEDIA_POLL_TASK_TIMEOUT_SECONDS:-30}
+      MEDIA_POLL_BATCH_SIZE: ${MEDIA_POLL_BATCH_SIZE:-10}
+      MEDIA_SUBMIT_HTTP_TIMEOUT_SECONDS: ${MEDIA_SUBMIT_HTTP_TIMEOUT_SECONDS:-30}
+      MEDIA_QUERY_HTTP_TIMEOUT_SECONDS: ${MEDIA_QUERY_HTTP_TIMEOUT_SECONDS:-30}
+      MEDIA_RUNNING_TASK_LIMIT_USER: ${MEDIA_RUNNING_TASK_LIMIT_USER:-3}
+      MEDIA_RUNNING_TASK_LIMIT_ORG_ADMIN: ${MEDIA_RUNNING_TASK_LIMIT_ORG_ADMIN:-3}
+      MEDIA_RUNNING_TASK_LIMIT_SUPER_ADMIN: ${MEDIA_RUNNING_TASK_LIMIT_SUPER_ADMIN:-3}
+      MEDIA_RUNNING_TASK_LIMIT_ORG: ${MEDIA_RUNNING_TASK_LIMIT_ORG:-20}
+      MEDIA_RUNNING_TASK_LIMIT_PLATFORM: ${MEDIA_RUNNING_TASK_LIMIT_PLATFORM:-100}
+      MEDIA_SUBMIT_CONCURRENCY_LIMIT_BINDING: ${MEDIA_SUBMIT_CONCURRENCY_LIMIT_BINDING:-3}
+      MEDIA_SUBMIT_CONCURRENCY_LIMIT_CHANNEL: ${MEDIA_SUBMIT_CONCURRENCY_LIMIT_CHANNEL:-15}
+      # 视频对象存储在容器内必须固定走 MinIO 服务名，不能复用宿主机的 localhost 配置。
+      VIDEO_STORAGE_BACKEND: minio
+      REQUIRE_VIDEO_STORAGE: "true"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-ogllmapi-videos}
+      MINIO_SECURE: ${MINIO_SECURE:-false}
+      LOG_FILE: /app/logs/ogllmapi.log
+      ERROR_LOG_FILE: /app/logs/ogllmapi-error.log
+      GUNICORN_ACCESS_LOG: /app/logs/gunicorn-access.log
+      GUNICORN_ERROR_LOG: /app/logs/gunicorn-error.log
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./keys:/app/keys:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/livez')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "10"
+
+  worker:
+    image: ${OGLLMAPI_API_IMAGE:-ogllmapi-api:local}
+    build:
+      context: .
+    env_file: .env
+    command: ["python", "-m", "app.scheduler_worker"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/ogllmapi
+      DB_POOL_SIZE: ${WORKER_DB_POOL_SIZE:-2}
+      DB_MAX_OVERFLOW: ${WORKER_DB_MAX_OVERFLOW:-1}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-10}
+      DB_POOL_RECYCLE_SECONDS: ${DB_POOL_RECYCLE_SECONDS:-900}
+      RUN_STARTUP_MIGRATIONS: "false"
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      ENABLE_SCHEDULER: "true"
+      PLATFORM_MEDIA_CACHE_ENABLED: ${PLATFORM_MEDIA_CACHE_ENABLED:-false}
+      MEDIA_TASK_TOTAL_TIMEOUT_MINUTES: ${MEDIA_TASK_TOTAL_TIMEOUT_MINUTES:-10}
+      MEDIA_POLL_TASK_TIMEOUT_SECONDS: ${MEDIA_POLL_TASK_TIMEOUT_SECONDS:-30}
+      MEDIA_POLL_BATCH_SIZE: ${MEDIA_POLL_BATCH_SIZE:-10}
+      MEDIA_SUBMIT_HTTP_TIMEOUT_SECONDS: ${MEDIA_SUBMIT_HTTP_TIMEOUT_SECONDS:-30}
+      MEDIA_QUERY_HTTP_TIMEOUT_SECONDS: ${MEDIA_QUERY_HTTP_TIMEOUT_SECONDS:-30}
+      MEDIA_RUNNING_TASK_LIMIT_USER: ${MEDIA_RUNNING_TASK_LIMIT_USER:-3}
+      MEDIA_RUNNING_TASK_LIMIT_ORG_ADMIN: ${MEDIA_RUNNING_TASK_LIMIT_ORG_ADMIN:-3}
+      MEDIA_RUNNING_TASK_LIMIT_SUPER_ADMIN: ${MEDIA_RUNNING_TASK_LIMIT_SUPER_ADMIN:-3}
+      MEDIA_RUNNING_TASK_LIMIT_ORG: ${MEDIA_RUNNING_TASK_LIMIT_ORG:-20}
+      MEDIA_RUNNING_TASK_LIMIT_PLATFORM: ${MEDIA_RUNNING_TASK_LIMIT_PLATFORM:-100}
+      MEDIA_SUBMIT_CONCURRENCY_LIMIT_BINDING: ${MEDIA_SUBMIT_CONCURRENCY_LIMIT_BINDING:-3}
+      MEDIA_SUBMIT_CONCURRENCY_LIMIT_CHANNEL: ${MEDIA_SUBMIT_CONCURRENCY_LIMIT_CHANNEL:-15}
+      VIDEO_STORAGE_BACKEND: minio
+      REQUIRE_VIDEO_STORAGE: "false"
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-ogllmapi-videos}
+      MINIO_SECURE: ${MINIO_SECURE:-false}
+      LOG_FILE: /app/logs/ogllmapi-worker.log
+      ERROR_LOG_FILE: /app/logs/ogllmapi-worker-error.log
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./keys:/app/keys:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys; cmd=open('/proc/1/cmdline','rb').read().replace(bytes([0]), b' '); sys.exit(0 if b'app.scheduler_worker' in cmd else 1)\""]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "10"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ogllmapi
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  redis:
+    image: redis:7-alpine
+    command: >
+      sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then
+        redis-server --requirepass $$REDIS_PASSWORD;
+      else
+        redis-server;
+      fi"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  minio:
+    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

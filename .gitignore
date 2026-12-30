@@ -1,0 +1,15 @@
+*.log
+*.log.*
+
+.playwright-mcp/
+.claude/
+.agents/
+OGLLMAPI/logs/
+.worktrees/
+image/
+outputs/
+my-invites-disabled-fixed.png
+
+# Keep production Kubernetes Secret values out of the repository.
+deploy/k3s/**/split/secret/*.yaml
+!deploy/k3s/**/split/secret/*.example.yaml

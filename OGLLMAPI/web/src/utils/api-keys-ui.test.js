@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8')
+
+test('API 密钥页不展示表格多选和批量操作', async () => {
+  const source = await read('../views/ApiKeys.vue')
+
+  assert.doesNotMatch(source, /selectedKeys/)
+  assert.doesNotMatch(source, /ak-batch-toolbar/)
+  assert.doesNotMatch(source, /批量启用/)
+  assert.doesNotMatch(source, /批量禁用/)
+  assert.doesNotMatch(source, /批量删除/)
+  assert.doesNotMatch(source, /批量同步/)
+  assert.doesNotMatch(source, /syncOrgKeys/)
+  assert.doesNotMatch(source, /syncVisible/)
+})
+
+test('API 密钥策略设置只暴露给管理员', async () => {
+  const source = await read('../views/ApiKeys.vue')
+
+  assert.match(source, /const canEditKeySettings = computed\(\(\) => userStore\.isAdmin\)/)
+  assert.match(source, /v-if="canEditKeySettings" class="btn-action" @click="showSettings\(row\)">设置/)
+  assert.match(source, /<div v-if="canEditKeySettings" style="display:grid; grid-template-columns:1fr 1fr; gap:0 16px">/)
+  assert.match(source, /if \(canEditKeySettings\.value\) \{[\s\S]*payload\.rate_limit = form\.rate_limit[\s\S]*payload\.quota = form\.quota[\s\S]*\}/)
+})
+
+test('API 密钥列表使用固定列组避免前松后挤', async () => {
+  const source = await read('../views/ApiKeys.vue')
+
+  assert.match(source, /<table class="data-table api-keys-table">/)
+  assert.match(source, /<col class="ak-col-name" \/>/)
+  assert.match(source, /<col class="ak-col-owner" \/>/)
+  assert.match(source, /<col class="ak-col-quota" \/>/)
+  assert.match(source, /<col class="ak-col-last-used" \/>/)
+  assert.match(source, /<col class="ak-col-actions" \/>/)
+  assert.doesNotMatch(source, /<col class="ak-col-rate" \/>/)
+  assert.doesNotMatch(source, /请求\/分钟/)
+  assert.doesNotMatch(source, /\{\{ row\.rate_limit \}\}/)
+  assert.match(source, /\.table-card \{ overflow: hidden; \}/)
+  assert.match(source, /\.api-keys-table \{\s*width: 100%;\s*min-width: 0;\s*table-layout: fixed;/s)
+  assert.match(source, /\.api-keys-table \.ak-col-name \{ width: 21%; \}/)
+  assert.match(source, /\.api-keys-table \.ak-col-owner \{ width: 16%; \}/)
+  assert.match(source, /\.api-keys-table \.ak-col-quota \{ width: 15%; \}/)
+  assert.match(source, /\.api-keys-table \.ak-col-last-used \{ width: 18%; \}/)
+  assert.match(source, /\.api-keys-table \.ak-col-actions \{ width: 30%; \}/)
+  assert.match(source, /\.api-keys-table thead th,\n\.api-keys-table thead th\.center,\n\.api-keys-table thead th\.actions-col/)
+  assert.match(source, /height: 52px;/)
+  assert.match(source, /text-align: center;/)
+  assert.match(source, /vertical-align: middle;/)
+  assert.match(source, /\.api-keys-table tbody td,\n\.api-keys-table tbody td\.center,\n\.api-keys-table tbody td\.actions-cell/)
+  assert.match(source, /\.key-name-row \{ display: flex; align-items: center; justify-content: center;/)
+  assert.match(source, /\.key-tags-cell \{ display: flex; align-items: center; justify-content: center;/)
+  assert.match(source, /\.row-actions \{[\s\S]*?justify-content: center;/)
+  assert.match(source, /flex-wrap: wrap;/)
+  assert.doesNotMatch(source, /style="width:88px"/)
+  assert.doesNotMatch(source, /min-width: 1280px/)
+  assert.doesNotMatch(source, /\.actions-col \{ width: 280px; \}/)
+})
+
+test('API 密钥列表默认每页展示 20 条并提供分页', async () => {
+  const source = await read('../views/ApiKeys.vue')
+
+  assert.match(source, /const page = ref\(1\)/)
+  assert.match(source, /const pageSize = 20/)
+  assert.match(source, /const pagedKeys = computed\(\(\) => \{/)
+  assert.match(source, /visibleKeys\.value\.slice\(start, start \+ pageSize\)/)
+  assert.match(source, /v-for="row in pagedKeys"/)
+  assert.match(source, /<div v-if="visibleKeys\.length > pageSize" class="ak-page-nav">/)
+  assert.match(source, /v-model:current-page="page"/)
+  assert.match(source, /layout="total, prev, pager, next"/)
+})
+
+test('API 密钥统计抽屉突出健康状态和真实计费构成', async () => {
+  const source = await read('../views/ApiKeys.vue')
+
+  assert.match(source, /<span class="stats-focus-label">花费<\/span>/)
+  assert.match(source, /<span class="stats-focus-label">调用<\/span>/)
+  assert.match(source, /<span class="stats-focus-label">健康<\/span>/)
+  assert.match(source, /<span class="stats-focus-label">额度<\/span>/)
+  assert.match(source, /class="stats-focus-card is-cost-card"/)
+  assert.match(source, /class="stats-focus-card is-request-card"/)
+  assert.match(source, /累计消费 · 今日/)
+  assert.match(source, /累计请求 · 今日/)
+  assert.match(source, /花费 · 全部时间计费构成/)
+  assert.match(source, /调用 · 使用概况/)
+  assert.match(source, /健康 · 运行概况/)
+  assert.match(source, /额度 · 密钥策略/)
+  assert.match(source, /累计成功率/)
+  assert.match(source, /billingUnitUsageText/)
+  assert.match(source, /item\.unit === 'request'/)
+  assert.match(source, /item\.unit === 'second'/)
+  assert.match(source, /class="billing-breakdown-stats"/)
+  assert.match(source, /<span>金额<\/span>/)
+  assert.match(source, /<span>请求<\/span>/)
+  assert.match(source, /<span>占比<\/span>/)
+  const statsCardBlock = source.match(/\.stats-focus-card \{[\s\S]*?\n\}/)?.[0] || ''
+  assert.doesNotMatch(statsCardBlock, /border-top/)
+  assert.doesNotMatch(source, /billing-unit-amount/)
+  assert.doesNotMatch(source, /billing-share/)
+  assert.doesNotMatch(source, /本月消费 · 累计/)
+  assert.doesNotMatch(source, /本月成功率/)
+  assert.doesNotMatch(source, /<div class="stats-section-title">累计统计<\/div>/)
+  assert.doesNotMatch(source, /<div class="stats-row"><span class="stats-label">总 Token<\/span>/)
+  assert.doesNotMatch(source, /<div class="stats-section-title">今日统计<\/div>/)
+  assert.doesNotMatch(source, /<div class="stats-section-title">本月统计<\/div>/)
+})
